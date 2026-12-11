@@ -1,6 +1,6 @@
 # Animation Scale Off
 
-KernelSU/Magisk module for Android 12+ that turns the three standard system animation scales off and on from the module manager's Action button, exactly like the Developer Options toggles, without enabling Developer Options.
+KernelSU/Magisk module for Android 12+ that turns the three standard system animation scales off and on from the module manager's Action button, exactly like the Developer Options toggles, without enabling Developer Options cuz some app still detect developer option even though it is hidden.
 
 ## What it changes
 
