@@ -1,10 +1,10 @@
 # Animation Scale Off
 
-Small KernelSU/Magisk module for Android 12+ that disables the three standard system animation scales after boot, without enabling Developer Options.
+KernelSU/Magisk module for Android 12+ that turns the three standard system animation scales off and on from the module manager's Action button, exactly like the Developer Options toggles, without enabling Developer Options.
 
 ## What it changes
 
-At each boot, after `sys.boot_completed=1`, `service.sh` sets these global SettingsProvider values to `0`:
+The module writes these global SettingsProvider values, the same keys Developer Options uses:
 
 - `window_animation_scale`
 - `transition_animation_scale`
@@ -12,17 +12,17 @@ At each boot, after `sys.boot_completed=1`, `service.sh` sets these global Setti
 
 It does not enable Developer Options, disable hardware overlays, change SurfaceFlinger, or modify the kernel.
 
-## Install
+## Use
 
-1. Download `Animation-Scale-Off-v1.0.1.zip` from the GitHub Releases page.
-2. Install it from the KernelSU or Magisk app's Modules screen.
-3. Reboot.
+1. Install the ZIP from the KernelSU or Magisk app's Modules screen.
+2. Press **Action** once to turn animations off (`0.0`).
+3. Press **Action** again to turn them back on, restoring the values that were active before.
 
-The Action button reapplies the three values immediately after boot has completed.
+The choice is remembered: after a reboot, `service.sh` reapplies `0.0` while the module is enabled. The action output reports the new state.
 
 ## Uninstall and saved values
 
-On the first successful service run, the module records the original values in its module directory. On uninstall, it restores them; a setting whose original value was unset (`null`) is deleted again. The backup is retained between boots, so an update does not replace the original values with zeroes.
+The first time animations are turned off, the module stores the then-current values as a baseline. Uninstalling restores that baseline; a key whose original value was unset (`null`) is deleted again.
 
 ## Build the install ZIP
 
@@ -32,7 +32,7 @@ From this directory, run:
 python3 tools/build.py
 ```
 
-The archive is written to `dist/Animation-Scale-Off-v1.0.1.zip` and contains the module files at ZIP root for KernelSU/Magisk installation.
+The archive is written to `dist/Animation-Scale-Off-v1.0.2.zip` and contains the module files at ZIP root for KernelSU/Magisk installation.
 
 ## Tests
 
@@ -46,7 +46,9 @@ Tests use fake Android `settings`, `getprop`, and `sleep` commands. They verify 
 
 ## Compatibility
 
-Designed for KernelSU and Magisk module managers on Android 12+. The scripts wait up to 60 seconds for Android's boot-completed property. The module must be installed as a root-manager module ZIP, not flashed from custom recovery.
+Designed for KernelSU and Magisk module managers on Android 12+. The boot service waits up to 60 seconds for Android's boot-completed property. The module must be installed as a root-manager module ZIP, not flashed from custom recovery.
+
+Fixed-duration animations such as the Android 12 splash screen and launcher transitions are not controlled by these scales and can still be visible at `0.0`.
 
 ## License
 

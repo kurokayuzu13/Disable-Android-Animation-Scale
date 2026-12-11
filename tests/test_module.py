@@ -20,7 +20,7 @@ if name == 'getprop':
 if name == 'sleep':
     sys.exit(0)
 args = sys.argv[1:]
-with (base / 'calls').open('a') as f: f.write(' '.join(args) + '\\\\n')
+with (base / 'calls').open('a') as f: f.write(' '.join(args) + '\\n')
 if os.environ.get('FAKE_READ_FAIL') in ('1', args[2]) and args[0] == 'get': sys.exit(1)
 if os.environ.get('FAKE_WRITE_FAIL') == args[2] and args[0] == 'put': sys.exit(1)
 state = json.loads((base / 'settings.json').read_text())
@@ -42,7 +42,7 @@ class ModuleTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.module = self.root / 'module'
         self.module.mkdir()
-        for name in ('service.sh', 'action.sh', 'uninstall.sh'):
+        for name in ('service.sh', 'action.sh', 'uninstall.sh', 'lib.sh'):
             shutil.copy2(SOURCE / name, self.module / name)
         self.bin = self.root / 'bin'
         self.bin.mkdir()
@@ -61,63 +61,75 @@ class ModuleTests(unittest.TestCase):
     def values(self):
         return json.loads(self.db.read_text())
 
-    def test_sets_only_three_scales_and_keeps_original_backup(self):
-        self.assertEqual(self.run_script('service.sh').returncode, 0)
-        self.assertEqual(self.values(), dict.fromkeys(KEYS, '0.0'))
-        saved = (self.module / '.saved_state').read_text()
-        self.assertEqual(self.run_script('service.sh').returncode, 0)
-        self.assertEqual((self.module / '.saved_state').read_text(), saved)
-        self.assertNotIn('development_settings_enabled', (self.root / 'calls').read_text())
+    def state_files(self):
+        return sorted(p.name for p in self.module.iterdir()
+                      if p.name not in ('service.sh', 'action.sh', 'uninstall.sh', 'lib.sh'))
 
-    def test_provider_failure_does_not_save_empty_backup_or_write(self):
-        result = self.run_script('service.sh', FAKE_READ_FAIL='1')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.module / '.saved_state').exists())
-        self.assertEqual(self.values(), ORIGINAL)
+    # --- Action toggle -------------------------------------------------
 
-    def test_failure_reading_first_key_aborts_backup(self):
-        result = self.run_script('service.sh', FAKE_READ_FAIL=KEYS[0])
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.module / '.saved_state').exists())
-        self.assertEqual(self.values(), ORIGINAL)
-
-    def test_failed_write_is_reported(self):
-        result = self.run_script('service.sh', FAKE_WRITE_FAIL=KEYS[0])
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.values()[KEYS[0]], ORIGINAL[KEYS[0]])
-
-    def test_writes_float_zero_like_developer_options(self):
-        self.assertEqual(self.run_script('service.sh').returncode, 0)
-        self.assertEqual(self.values(), dict.fromkeys(KEYS, '0.0'))
-
-    def test_boot_timeout_does_not_touch_settings(self):
-        result = self.run_script('service.sh', FAKE_BOOT='0', ANIMATION_SCALE_BOOT_ATTEMPTS='2')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.module / '.saved_state').exists())
-        self.assertFalse((self.root / 'calls').exists())
-
-    def test_uninstall_restores_original_including_absent_setting(self):
-        self.assertEqual(self.run_script('service.sh').returncode, 0)
-        self.assertEqual(self.run_script('uninstall.sh').returncode, 0)
-        self.assertEqual(self.values(), {KEYS[0]: '1.0', KEYS[1]: '0.5'})
-
-    def test_action_reapplies_without_overwriting_backup(self):
-        self.assertEqual(self.run_script('service.sh').returncode, 0)
-        saved = (self.module / '.saved_state').read_text()
-        self.db.write_text(json.dumps(dict.fromkeys(KEYS, '0.5')))
-        result = subprocess.run(['/bin/sh', str(self.module / 'action.sh')],
-                               env=self.env, capture_output=True, text=True, timeout=10)
+    def test_action_off_sets_zero_and_remembers_previous_values(self):
+        result = self.run_script('action.sh')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.values(), dict.fromkeys(KEYS, '0.0'))
-        self.assertEqual((self.module / '.saved_state').read_text(), saved)
+        self.assertEqual(self.state_files(), ['.baseline', '.enabled', '.toggle_state'])
 
-    def test_uninstall_restores_original_after_runtime_change(self):
-        self.assertEqual(self.run_script('service.sh').returncode, 0)
-        values = self.values()
-        values[KEYS[0]] = '0.5'
-        self.db.write_text(json.dumps(values))
+    def test_action_on_restores_previous_values(self):
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        self.assertEqual(self.values(), {KEYS[0]: '1.0', KEYS[1]: '0.5'})
+        self.assertEqual(self.state_files(), ['.baseline'])
+
+    def test_action_on_without_saved_values_defaults_to_one(self):
+        self.db.write_text(json.dumps(dict.fromkeys(KEYS, '0.0')))
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        self.assertEqual(self.values(), dict.fromkeys(KEYS, '1.0'))
+
+    def test_action_off_twice_keeps_first_baseline(self):
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        self.db.write_text(json.dumps(dict.fromkeys(KEYS, '0.25')))
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        self.assertIn('window_animation_scale=1.0', (self.module / '.baseline').read_text())
+        self.assertIn('window_animation_scale=0.25', (self.module / '.toggle_state').read_text())
+
+    def test_action_failed_read_changes_nothing(self):
+        result = self.run_script('action.sh', FAKE_READ_FAIL=KEYS[0])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.values(), ORIGINAL)
+        self.assertFalse((self.module / '.enabled').exists())
+
+    # --- Boot service --------------------------------------------------
+
+    def test_service_does_nothing_when_not_enabled(self):
+        result = self.run_script('service.sh', ANIMATION_SCALE_BOOT_ATTEMPTS='2')
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(self.values(), ORIGINAL)
+        self.assertFalse((self.root / 'calls').exists())
+
+    def test_service_reapplies_after_reboot_when_enabled(self):
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        self.db.write_text(json.dumps(dict.fromkeys(KEYS, '1.0')))
+        result = self.run_script('service.sh', ANIMATION_SCALE_BOOT_ATTEMPTS='2')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.values(), dict.fromkeys(KEYS, '0.0'))
+
+    def test_service_boot_timeout_touches_nothing(self):
+        (self.module / '.enabled').write_text('')
+        result = self.run_script('service.sh', FAKE_BOOT='0', ANIMATION_SCALE_BOOT_ATTEMPTS='2')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.values(), ORIGINAL)
+
+    # --- Uninstall -----------------------------------------------------
+
+    def test_uninstall_restores_baseline_and_cleans_state(self):
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
         self.assertEqual(self.run_script('uninstall.sh').returncode, 0)
-        self.assertEqual(self.values()[KEYS[0]], ORIGINAL[KEYS[0]])
+        self.assertEqual(self.values(), {KEYS[0]: '1.0', KEYS[1]: '0.5'})
+        self.assertEqual(self.state_files(), [])
+
+    def test_uninstall_without_state_changes_nothing(self):
+        self.assertEqual(self.run_script('uninstall.sh').returncode, 0)
+        self.assertEqual(self.values(), ORIGINAL)
 
 
 if __name__ == '__main__':

@@ -5,12 +5,13 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-OUTPUT = DIST / "Animation-Scale-Off-v1.0.1.zip"
+OUTPUT = DIST / "Animation-Scale-Off-v1.0.2.zip"
 MODULE_FILES = (
     "module.prop",
     "service.sh",
     "action.sh",
     "uninstall.sh",
+    "lib.sh",
     "skip_mount",
     "README.md",
 )
