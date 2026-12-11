@@ -51,3 +51,6 @@ else
     echo "Animation scales OFF"
 fi
 
+# Refresh the 🟢/🔴 indicator shown in the manager.
+update_description
+

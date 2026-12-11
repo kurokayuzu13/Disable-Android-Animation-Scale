@@ -11,6 +11,9 @@ if ! find_settings; then
     exit 1
 fi
 
+# Keep the manager's indicator in sync even if a boot script never ran.
+update_description
+
 # Wait for Android to finish booting so SettingsProvider is available.
 attempt=0
 max_attempts=${ANIMATION_SCALE_BOOT_ATTEMPTS:-60}

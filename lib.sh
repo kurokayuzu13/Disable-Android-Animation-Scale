@@ -11,6 +11,31 @@ log_msg() {
     fi
 }
 
+# The manager shows the module description, so a colored dot there is the
+# on/off indicator: green while scales are active, red once disabled.
+DESCRIPTION_BASE="Disables window, transition, and animator animations at boot without Developer Options."
+update_description() {
+    prop="$MODDIR/module.prop"
+    [ -f "$prop" ] || return 0
+    if [ -f "$MODDIR/.enabled" ]; then
+        line="description=🔴 Animasi NONAKTIF (skala 0.0) - tekan Action untuk menyalakan. $DESCRIPTION_BASE"
+    else
+        line="description=🟢 Animasi AKTIF (menyala) - tekan Action untuk mematikan. $DESCRIPTION_BASE"
+    fi
+    tmp="$prop.tmp"
+    if awk -v line="$line" '
+        BEGIN { done = 0 }
+        /^description=/ { if (!done) { print line; done = 1 }; next }
+        { print }
+        END { if (!done) print line }
+    ' "$prop" > "$tmp"; then
+        mv "$tmp" "$prop"
+    else
+        rm -f "$tmp"
+        return 1
+    fi
+}
+
 find_settings() {
     if [ -x /system/bin/settings ]; then
         SETTINGS=/system/bin/settings

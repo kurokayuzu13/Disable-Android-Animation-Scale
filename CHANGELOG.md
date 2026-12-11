@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.3 (versionCode 4)
+
+- The manager description now shows the state: 🟢 while animation scales are active, 🔴 once they are disabled.
+- The indicator is refreshed by the Action button, at boot while enabled, and on uninstall.
+
 ## v1.0.2 (versionCode 3)
 
 - Action is a real toggle: first press turns the scales off (`0.0`, same as Developer Options), second press restores the previous values.

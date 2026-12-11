@@ -44,6 +44,7 @@ class ModuleTests(unittest.TestCase):
         self.module.mkdir()
         for name in ('service.sh', 'action.sh', 'uninstall.sh', 'lib.sh'):
             shutil.copy2(SOURCE / name, self.module / name)
+        shutil.copy2(SOURCE / 'module.prop', self.module / 'module.prop')
         self.bin = self.root / 'bin'
         self.bin.mkdir()
         for name in ('settings', 'getprop', 'sleep'):
@@ -63,7 +64,27 @@ class ModuleTests(unittest.TestCase):
 
     def state_files(self):
         return sorted(p.name for p in self.module.iterdir()
-                      if p.name not in ('service.sh', 'action.sh', 'uninstall.sh', 'lib.sh'))
+                      if p.name not in ('service.sh', 'action.sh', 'uninstall.sh', 'lib.sh', 'module.prop'))
+
+    def description(self):
+        text = (self.module / 'module.prop').read_text()
+        return [line for line in text.splitlines() if line.startswith('description=')][0]
+
+    # --- Indicator -----------------------------------------------------
+
+    def test_indicator_green_when_active_and_red_after_turning_off(self):
+        self.assertIn('🟢', self.description())
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        self.assertIn('🔴', self.description())
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        self.assertIn('🟢', self.description())
+
+    def test_indicator_refreshed_at_boot_when_enabled(self):
+        self.assertEqual(self.run_script('action.sh').returncode, 0)
+        (self.module / 'module.prop').write_text(
+            (self.module / 'module.prop').read_text().replace('🔴', '🟢'))
+        self.assertEqual(self.run_script('service.sh', ANIMATION_SCALE_BOOT_ATTEMPTS='2').returncode, 0)
+        self.assertIn('🔴', self.description())
 
     # --- Action toggle -------------------------------------------------
 

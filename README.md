@@ -32,7 +32,7 @@ From this directory, run:
 python3 tools/build.py
 ```
 
-The archive is written to `dist/Animation-Scale-Off-v1.0.2.zip` and contains the module files at ZIP root for KernelSU/Magisk installation.
+The archive is written to `dist/Animation-Scale-Off-v1.0.3.zip` and contains the module files at ZIP root for KernelSU/Magisk installation.
 
 ## Tests
 
