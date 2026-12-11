@@ -1,0 +1,6 @@
+id=animation-scale-off
+name=Animation Scale Off
+version=1.0.0
+versionCode=1
+author=Sam & Potato
+description=Disables window, transition, and animator animations at boot without Developer Options.
