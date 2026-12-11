@@ -44,6 +44,10 @@ python3 -m unittest discover -s tests -v
 
 Tests use fake Android `settings`, `getprop`, and `sleep` commands. They verify module logic, not operation on a physical phone.
 
+## Updates
+
+`module.prop` points `updateJson` at `update.json` on the `main` branch, so the KernelSU/Magisk manager can offer new releases directly from GitHub. While the module is in testing, releases are marked as prerelease; the manager only offers a release once `update.json` points at it.
+
 ## Compatibility
 
 Designed for KernelSU and Magisk module managers on Android 12+. The boot service waits up to 60 seconds for Android's boot-completed property. The module must be installed as a root-manager module ZIP, not flashed from custom recovery.
