@@ -3,5 +3,5 @@ name=Animation Scale Off
 version=1.0.3
 versionCode=4
 author=Yuzu RNT
-description=🟢 Animasi AKTIF (menyala) - tekan Action untuk mematikan. Disables window, transition, and animator animations at boot without Developer Options.
+description=🟢 Animations ACTIVE - tap Action to disable. Disables window, transition, and animator animations at boot without Developer Options.
 updateJson=https://raw.githubusercontent.com/kurokayuzu13/animation-scale-off/main/update.json

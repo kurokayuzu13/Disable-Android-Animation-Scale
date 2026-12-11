@@ -18,9 +18,9 @@ update_description() {
     prop="$MODDIR/module.prop"
     [ -f "$prop" ] || return 0
     if [ -f "$MODDIR/.enabled" ]; then
-        line="description=🔴 Animasi NONAKTIF (skala 0.0) - tekan Action untuk menyalakan. $DESCRIPTION_BASE"
+        line="description=🔴 Animations OFF (scale 0.0) - tap Action to enable. $DESCRIPTION_BASE"
     else
-        line="description=🟢 Animasi AKTIF (menyala) - tekan Action untuk mematikan. $DESCRIPTION_BASE"
+        line="description=🟢 Animations ACTIVE - tap Action to disable. $DESCRIPTION_BASE"
     fi
     tmp="$prop.tmp"
     if awk -v line="$line" '
