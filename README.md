@@ -14,7 +14,7 @@ It does not enable Developer Options, disable hardware overlays, change SurfaceF
 
 ## Install
 
-1. Download `Animation-Scale-Off-v1.0.0.zip` from the GitHub Releases page.
+1. Download `Animation-Scale-Off-v1.0.1.zip` from the GitHub Releases page.
 2. Install it from the KernelSU or Magisk app's Modules screen.
 3. Reboot.
 
@@ -32,7 +32,7 @@ From this directory, run:
 python3 tools/build.py
 ```
 
-The archive is written to `dist/Animation-Scale-Off-v1.0.0.zip` and contains the module files at ZIP root for KernelSU/Magisk installation.
+The archive is written to `dist/Animation-Scale-Off-v1.0.1.zip` and contains the module files at ZIP root for KernelSU/Magisk installation.
 
 ## Tests
 

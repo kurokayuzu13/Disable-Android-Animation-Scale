@@ -63,7 +63,7 @@ class ModuleTests(unittest.TestCase):
 
     def test_sets_only_three_scales_and_keeps_original_backup(self):
         self.assertEqual(self.run_script('service.sh').returncode, 0)
-        self.assertEqual(self.values(), dict.fromkeys(KEYS, '0'))
+        self.assertEqual(self.values(), dict.fromkeys(KEYS, '0.0'))
         saved = (self.module / '.saved_state').read_text()
         self.assertEqual(self.run_script('service.sh').returncode, 0)
         self.assertEqual((self.module / '.saved_state').read_text(), saved)
@@ -86,6 +86,10 @@ class ModuleTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.values()[KEYS[0]], ORIGINAL[KEYS[0]])
 
+    def test_writes_float_zero_like_developer_options(self):
+        self.assertEqual(self.run_script('service.sh').returncode, 0)
+        self.assertEqual(self.values(), dict.fromkeys(KEYS, '0.0'))
+
     def test_boot_timeout_does_not_touch_settings(self):
         result = self.run_script('service.sh', FAKE_BOOT='0', ANIMATION_SCALE_BOOT_ATTEMPTS='2')
         self.assertNotEqual(result.returncode, 0)
@@ -104,7 +108,7 @@ class ModuleTests(unittest.TestCase):
         result = subprocess.run(['/bin/sh', str(self.module / 'action.sh')],
                                env=self.env, capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.values(), dict.fromkeys(KEYS, '0'))
+        self.assertEqual(self.values(), dict.fromkeys(KEYS, '0.0'))
         self.assertEqual((self.module / '.saved_state').read_text(), saved)
 
     def test_uninstall_restores_original_after_runtime_change(self):

@@ -61,7 +61,7 @@ fi
 
 set_zero() {
     key="$1"
-    if ! "$SETTINGS" put global "$key" 0 >/dev/null 2>&1; then
+    if ! "$SETTINGS" put global "$key" 0.0 >/dev/null 2>&1; then
         log_msg "failed to set $key"
         return 1
     fi
